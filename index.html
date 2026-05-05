@@ -1,0 +1,1501 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Journey — AI Trip Planner</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;1,400&family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --ink: #1c1c2e;
+  --ink-soft: #4a4a68;
+  --ink-muted: #9898b8;
+  --paper: #f8f7f2;
+  --paper-warm: #efede4;
+  --card: #ffffff;
+  --accent: #c8782a;
+  --accent-soft: #f4e8d8;
+  --accent-dark: #a05e1e;
+  --green: #3a7d5a;
+  --green-soft: #e0f0e8;
+  --blue: #2a5f8a;
+  --blue-soft: #dceaf5;
+  --border: #e4e0d8;
+  --radius: 16px;
+  --radius-sm: 10px;
+  --shadow: 0 2px 12px rgba(28,28,46,0.07);
+  --shadow-md: 0 4px 24px rgba(28,28,46,0.11);
+  --shadow-lg: 0 8px 40px rgba(28,28,46,0.15);
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+html, body { height: 100%; overflow: hidden; }
+
+body {
+  font-family: 'DM Sans', sans-serif;
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 15px;
+  line-height: 1.6;
+  overscroll-behavior: none;
+}
+
+/* ═══════════════════════════════════
+   SCREEN SYSTEM
+═══════════════════════════════════ */
+.screen {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  transition: opacity 0.35s ease, transform 0.35s ease;
+}
+
+.screen.hidden {
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(12px);
+}
+
+/* ═══════════════════════════════════
+   INPUT SCREEN
+═══════════════════════════════════ */
+#input-screen {
+  background: var(--paper);
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.hero {
+  background: var(--ink);
+  padding: 52px 24px 44px;
+  text-align: center;
+  position: relative;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.hero::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse 90% 55% at 50% 110%, rgba(200,120,42,0.22) 0%, transparent 65%);
+  pointer-events: none;
+}
+
+.hero::after {
+  content: '';
+  position: absolute;
+  bottom: 0; left: 0; right: 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(200,120,42,0.4), transparent);
+}
+
+.hero-eyebrow {
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--accent);
+  margin-bottom: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.hero-eyebrow::before,
+.hero-eyebrow::after {
+  content: '';
+  width: 24px;
+  height: 1px;
+  background: var(--accent);
+  opacity: 0.5;
+}
+
+.hero h1 {
+  font-family: 'Playfair Display', Georgia, serif;
+  font-size: clamp(32px, 9vw, 48px);
+  font-weight: 400;
+  color: #f8f7f2;
+  line-height: 1.12;
+  margin-bottom: 12px;
+  position: relative;
+}
+
+.hero h1 em {
+  font-style: italic;
+  color: var(--accent);
+}
+
+.hero-sub {
+  font-size: 13px;
+  font-weight: 300;
+  color: rgba(248,247,242,0.5);
+  max-width: 280px;
+  margin: 0 auto;
+  position: relative;
+}
+
+.input-body {
+  padding: 28px 20px 48px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  max-width: 560px;
+  margin: 0 auto;
+  width: 100%;
+}
+
+.field-block { display: flex; flex-direction: column; gap: 7px; }
+
+.field-label {
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+}
+
+textarea {
+  width: 100%;
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius);
+  padding: 14px 16px;
+  font-family: 'DM Sans', sans-serif;
+  font-size: 15px;
+  font-weight: 300;
+  color: var(--ink);
+  background: var(--card);
+  resize: none;
+  outline: none;
+  transition: border-color 0.2s, box-shadow 0.2s;
+  min-height: 140px;
+  line-height: 1.6;
+  box-shadow: var(--shadow);
+}
+
+textarea:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(200,120,42,0.1);
+}
+
+textarea::placeholder { color: var(--ink-muted); }
+
+.chips {
+  display: flex;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+
+.chip {
+  background: var(--paper-warm);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  padding: 5px 13px;
+  font-size: 12px;
+  color: var(--ink-soft);
+  cursor: pointer;
+  transition: all 0.15s;
+  font-weight: 400;
+  white-space: nowrap;
+}
+
+.chip:hover {
+  background: var(--accent-soft);
+  border-color: rgba(200,120,42,0.35);
+  color: var(--accent-dark);
+}
+
+.api-card {
+  background: var(--card);
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+  box-shadow: var(--shadow);
+}
+
+.api-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 16px;
+  cursor: pointer;
+  user-select: none;
+}
+
+.api-header-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ink-soft);
+}
+
+.api-lock {
+  width: 32px; height: 32px;
+  background: var(--paper-warm);
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--ink-muted);
+}
+
+.api-saved-badge {
+  font-size: 10px;
+  background: var(--green-soft);
+  color: var(--green);
+  border-radius: 20px;
+  padding: 2px 8px;
+  font-weight: 500;
+  display: none;
+}
+
+.api-saved-badge.visible { display: inline-block; }
+
+.api-caret {
+  color: var(--ink-muted);
+  font-size: 11px;
+  transition: transform 0.2s;
+}
+
+.api-caret.open { transform: rotate(180deg); }
+
+.api-body {
+  padding: 0 16px 16px;
+  display: none;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.api-body.open { display: flex; }
+
+.api-input-row {
+  display: flex;
+  gap: 8px;
+  align-items: stretch;
+}
+
+.api-input {
+  flex: 1;
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 10px 14px;
+  font-family: 'DM Sans', sans-serif;
+  font-size: 13px;
+  font-weight: 300;
+  color: var(--ink);
+  background: var(--paper);
+  outline: none;
+  transition: border-color 0.2s;
+  letter-spacing: 0.04em;
+}
+
+.api-input:focus { border-color: var(--accent); }
+.api-input::placeholder { color: var(--ink-muted); }
+
+.api-save-btn {
+  background: var(--ink);
+  color: var(--paper);
+  border: none;
+  border-radius: var(--radius-sm);
+  padding: 10px 16px;
+  font-family: 'DM Sans', sans-serif;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.2s;
+}
+
+.api-save-btn:hover { background: var(--ink-soft); }
+
+.api-hint {
+  font-size: 11px;
+  color: var(--ink-muted);
+  font-weight: 300;
+  line-height: 1.5;
+}
+
+.api-hint a { color: var(--accent); text-decoration: none; }
+
+.generate-btn {
+  background: var(--accent);
+  color: white;
+  border: none;
+  border-radius: var(--radius);
+  padding: 17px 24px;
+  font-family: 'DM Sans', sans-serif;
+  font-size: 15px;
+  font-weight: 500;
+  cursor: pointer;
+  letter-spacing: 0.02em;
+  transition: all 0.2s;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  box-shadow: 0 4px 16px rgba(200,120,42,0.3);
+  width: 100%;
+}
+
+.generate-btn:hover {
+  background: var(--accent-dark);
+  box-shadow: 0 6px 24px rgba(200,120,42,0.35);
+  transform: translateY(-1px);
+}
+
+.generate-btn:active { transform: translateY(0); }
+.generate-btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+/* ═══════════════════════════════════
+   LOADING SCREEN
+═══════════════════════════════════ */
+#loading-screen {
+  background: var(--ink);
+  align-items: center;
+  justify-content: center;
+  gap: 24px;
+}
+
+.loading-icon {
+  width: 64px;
+  height: 64px;
+  position: relative;
+}
+
+.loading-ring {
+  width: 64px;
+  height: 64px;
+  border: 2px solid rgba(248,247,242,0.1);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: spin 1s linear infinite;
+  position: absolute;
+  inset: 0;
+}
+
+.loading-ring-2 {
+  width: 48px;
+  height: 48px;
+  border: 1.5px solid rgba(200,120,42,0.15);
+  border-bottom-color: rgba(200,120,42,0.5);
+  border-radius: 50%;
+  animation: spin 1.5s linear infinite reverse;
+  position: absolute;
+  top: 8px; left: 8px;
+}
+
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.loading-text {
+  text-align: center;
+}
+
+.loading-text h2 {
+  font-family: 'Playfair Display', serif;
+  font-size: 22px;
+  font-weight: 400;
+  color: var(--paper);
+  margin-bottom: 8px;
+}
+
+.loading-text p {
+  font-size: 13px;
+  font-weight: 300;
+  color: rgba(248,247,242,0.45);
+}
+
+.loading-dots {
+  display: flex;
+  gap: 6px;
+  justify-content: center;
+  margin-top: 6px;
+}
+
+.dot {
+  width: 5px; height: 5px;
+  background: var(--accent);
+  border-radius: 50%;
+  opacity: 0.3;
+  animation: pulse 1.4s ease infinite;
+}
+.dot:nth-child(2) { animation-delay: 0.2s; }
+.dot:nth-child(3) { animation-delay: 0.4s; }
+
+@keyframes pulse {
+  0%, 80%, 100% { opacity: 0.3; transform: scale(1); }
+  40% { opacity: 1; transform: scale(1.3); }
+}
+
+/* ═══════════════════════════════════
+   ITINERARY SCREEN
+═══════════════════════════════════ */
+#itinerary-screen {
+  background: var(--paper);
+  display: flex;
+  flex-direction: column;
+}
+
+.itin-header {
+  background: var(--ink);
+  padding: 48px 20px 0;
+  flex-shrink: 0;
+  position: relative;
+  overflow: hidden;
+}
+
+.itin-header::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse 80% 50% at 50% 110%, rgba(200,120,42,0.2) 0%, transparent 65%);
+  pointer-events: none;
+}
+
+.itin-back {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 500;
+  color: rgba(248,247,242,0.45);
+  cursor: pointer;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  margin-bottom: 16px;
+  position: relative;
+  width: fit-content;
+  transition: color 0.15s;
+}
+
+.itin-back:hover { color: rgba(248,247,242,0.8); }
+
+.itin-title {
+  font-family: 'Playfair Display', serif;
+  font-size: clamp(26px, 7vw, 36px);
+  font-weight: 400;
+  color: #f8f7f2;
+  line-height: 1.15;
+  position: relative;
+  margin-bottom: 4px;
+}
+
+.itin-dates {
+  font-size: 12px;
+  font-weight: 300;
+  color: rgba(248,247,242,0.45);
+  letter-spacing: 0.06em;
+  position: relative;
+  margin-bottom: 24px;
+}
+
+/* DAY TABS */
+.day-tabs-wrap {
+  position: relative;
+}
+
+.day-tabs {
+  display: flex;
+  gap: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  padding-bottom: 0;
+  position: relative;
+}
+
+.day-tabs::-webkit-scrollbar { display: none; }
+
+.day-tab {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 10px 18px 14px;
+  cursor: pointer;
+  transition: all 0.2s;
+  white-space: nowrap;
+  position: relative;
+  border-bottom: 2px solid transparent;
+  flex-shrink: 0;
+}
+
+.day-tab::after {
+  content: '';
+  position: absolute;
+  bottom: -2px; left: 0; right: 0;
+  height: 2px;
+  background: var(--accent);
+  transform: scaleX(0);
+  transition: transform 0.2s;
+}
+
+.day-tab.active::after { transform: scaleX(1); }
+
+.day-tab-label {
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: rgba(248,247,242,0.35);
+  transition: color 0.2s;
+  margin-bottom: 2px;
+}
+
+.day-tab.active .day-tab-label { color: var(--accent); }
+
+.day-tab-name {
+  font-family: 'Playfair Display', serif;
+  font-size: 15px;
+  font-weight: 400;
+  color: rgba(248,247,242,0.45);
+  transition: color 0.2s;
+}
+
+.day-tab.active .day-tab-name { color: #f8f7f2; }
+
+/* ITINERARY BODY */
+.itin-body {
+  flex: 1;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  padding: 0;
+}
+
+.day-panel {
+  display: none;
+  padding: 24px 20px 40px;
+  max-width: 560px;
+  margin: 0 auto;
+  width: 100%;
+  animation: fadeUp 0.3s ease;
+}
+
+.day-panel.active { display: block; }
+
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.day-narrative {
+  font-size: 14px;
+  font-weight: 300;
+  color: var(--ink-soft);
+  line-height: 1.7;
+  padding: 0 0 20px;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 20px;
+  font-style: italic;
+}
+
+/* STOP CARDS */
+.stop-card {
+  background: var(--card);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  margin-bottom: 12px;
+  overflow: hidden;
+  border: 1px solid rgba(0,0,0,0.04);
+  transition: box-shadow 0.2s;
+}
+
+.stop-card:hover { box-shadow: var(--shadow-md); }
+
+.stop-header {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 16px 16px 14px;
+  cursor: pointer;
+  user-select: none;
+}
+
+.stop-time-block {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 44px;
+  flex-shrink: 0;
+}
+
+.stop-time {
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--accent);
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+
+.stop-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--accent);
+  margin: 5px 0;
+  flex-shrink: 0;
+}
+
+.stop-line {
+  width: 1px;
+  flex: 1;
+  min-height: 16px;
+  background: var(--border);
+}
+
+.stop-info { flex: 1; min-width: 0; }
+
+.stop-category {
+  font-size: 9px;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  margin-bottom: 3px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.cat-eat { color: var(--accent); }
+.cat-see { color: var(--blue); }
+.cat-do { color: var(--green); }
+.cat-travel { color: var(--ink-muted); }
+.cat-stay { color: #7a4aaa; }
+
+.stop-name {
+  font-family: 'Playfair Display', serif;
+  font-size: 17px;
+  font-weight: 400;
+  color: var(--ink);
+  line-height: 1.25;
+  margin-bottom: 3px;
+}
+
+.stop-subtitle {
+  font-size: 12px;
+  font-weight: 300;
+  color: var(--ink-muted);
+}
+
+.stop-expand-icon {
+  color: var(--ink-muted);
+  font-size: 12px;
+  transition: transform 0.2s;
+  margin-top: 2px;
+  flex-shrink: 0;
+}
+
+.stop-card.expanded .stop-expand-icon { transform: rotate(180deg); }
+
+.stop-detail {
+  display: none;
+  padding: 0 16px 16px 74px;
+  border-top: 1px solid var(--border);
+  padding-top: 14px;
+}
+
+.stop-card.expanded .stop-detail { display: block; }
+
+.stop-notes {
+  font-size: 13px;
+  font-weight: 300;
+  color: var(--ink-soft);
+  line-height: 1.7;
+  margin-bottom: 12px;
+}
+
+.stop-tags {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+
+.tag {
+  font-size: 10px;
+  font-weight: 500;
+  padding: 3px 9px;
+  border-radius: 20px;
+  letter-spacing: 0.06em;
+}
+
+.tag-tip { background: var(--accent-soft); color: var(--accent-dark); }
+.tag-book { background: #fde8e8; color: #c02020; }
+.tag-free { background: var(--green-soft); color: var(--green); }
+.tag-walk { background: var(--blue-soft); color: var(--blue); }
+.tag-bus { background: #f0e8f5; color: #7a4aaa; }
+
+.stop-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--accent);
+  text-decoration: none;
+  letter-spacing: 0.04em;
+  transition: color 0.15s;
+}
+
+.stop-link:hover { color: var(--accent-dark); }
+
+/* TIPS CARD */
+.tips-card {
+  background: var(--ink);
+  border-radius: var(--radius);
+  padding: 18px 18px;
+  margin-top: 20px;
+  position: relative;
+  overflow: hidden;
+}
+
+.tips-card::before {
+  content: '';
+  position: absolute;
+  top: -20px; right: -20px;
+  width: 100px; height: 100px;
+  background: radial-gradient(circle, rgba(200,120,42,0.2) 0%, transparent 70%);
+}
+
+.tips-label {
+  font-size: 9px;
+  font-weight: 500;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--accent);
+  margin-bottom: 10px;
+}
+
+.tips-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.tips-list li {
+  font-size: 12px;
+  font-weight: 300;
+  color: rgba(248,247,242,0.65);
+  line-height: 1.55;
+  padding-left: 12px;
+  position: relative;
+}
+
+.tips-list li::before {
+  content: '–';
+  position: absolute;
+  left: 0;
+  color: var(--accent);
+  opacity: 0.6;
+}
+
+/* BOOKINGS FOOTER */
+.bookings-section {
+  background: var(--paper-warm);
+  border-top: 1px solid var(--border);
+  padding: 20px 20px 32px;
+  margin-top: 4px;
+}
+
+.bookings-title {
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+  margin-bottom: 12px;
+}
+
+.bookings-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.booking-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: var(--card);
+  border-radius: var(--radius-sm);
+  padding: 11px 14px;
+  border: 1px solid var(--border);
+}
+
+.booking-row-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.booking-name {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ink);
+}
+
+.booking-sub {
+  font-size: 11px;
+  font-weight: 300;
+  color: var(--ink-muted);
+}
+
+.booking-badge {
+  font-size: 10px;
+  font-weight: 500;
+  padding: 3px 9px;
+  border-radius: 20px;
+  background: #fde8e8;
+  color: #c02020;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.booking-badge.optional {
+  background: var(--green-soft);
+  color: var(--green);
+}
+
+/* ERROR STATE */
+.error-card {
+  background: #fff0f0;
+  border: 1px solid #ffd0d0;
+  border-radius: var(--radius);
+  padding: 16px;
+  font-size: 13px;
+  color: #c02020;
+  line-height: 1.6;
+  font-weight: 300;
+}
+
+/* ═══════════════════════════════════
+   EDITABLE FIELDS
+═══════════════════════════════════ */
+.editable {
+  outline: none;
+  border-radius: 4px;
+  transition: background 0.15s, box-shadow 0.15s;
+  cursor: text;
+  min-width: 20px;
+  display: inline-block;
+}
+
+.editable:hover {
+  background: var(--accent-soft);
+}
+
+.editable:focus {
+  background: var(--accent-soft);
+  box-shadow: 0 0 0 2px rgba(200,120,42,0.25);
+}
+
+.edit-hint {
+  font-size: 9px;
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--accent);
+  opacity: 0;
+  transition: opacity 0.2s;
+  margin-left: 6px;
+  vertical-align: middle;
+}
+
+.stop-header:hover .edit-hint { opacity: 0.7; }
+
+/* ═══════════════════════════════════
+   BOOKING CHECKLIST
+═══════════════════════════════════ */
+.booking-row {
+  cursor: pointer;
+  transition: all 0.2s;
+  user-select: none;
+}
+
+.booking-row:active { transform: scale(0.98); }
+
+.booking-check {
+  width: 22px; height: 22px;
+  border-radius: 50%;
+  border: 2px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: all 0.2s;
+  background: var(--paper);
+}
+
+.booking-check svg {
+  opacity: 0;
+  transition: opacity 0.15s;
+  color: white;
+}
+
+.booking-row.done .booking-check {
+  background: var(--green);
+  border-color: var(--green);
+}
+
+.booking-row.done .booking-check svg { opacity: 1; }
+
+.booking-row.done .booking-name {
+  text-decoration: line-through;
+  color: var(--ink-muted);
+}
+
+.booking-row.done .booking-sub {
+  opacity: 0.5;
+}
+
+.booking-row.done .booking-badge {
+  background: var(--green-soft);
+  color: var(--green);
+}
+
+.booking-row.done .booking-badge::before { content: 'Done'; }
+.booking-row:not(.done) .booking-badge-text { display: inline; }
+
+.bookings-progress {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.bookings-title {
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+  flex: 1;
+  margin-bottom: 0;
+}
+
+.progress-pill {
+  font-size: 10px;
+  font-weight: 500;
+  color: var(--green);
+  background: var(--green-soft);
+  border-radius: 20px;
+  padding: 2px 9px;
+  white-space: nowrap;
+  transition: all 0.2s;
+}
+
+.progress-bar-wrap {
+  height: 3px;
+  background: var(--border);
+  border-radius: 2px;
+  margin-bottom: 14px;
+  overflow: hidden;
+}
+
+.progress-bar {
+  height: 100%;
+  background: var(--green);
+  border-radius: 2px;
+  transition: width 0.4s ease;
+}
+
+</style>
+</head>
+<body>
+
+<!-- ══════════════════════════════════
+     SCREEN 1: INPUT
+══════════════════════════════════ -->
+<div id="input-screen" class="screen">
+  <div class="hero">
+    <div class="hero-eyebrow">AI Travel Planner</div>
+    <h1>Plan your<br><em>perfect trip</em></h1>
+    <p class="hero-sub">Describe your journey and let AI craft your itinerary</p>
+  </div>
+
+  <div class="input-body">
+
+    <div class="field-block">
+      <label class="field-label">Describe your trip</label>
+      <textarea id="trip-input" rows="6" placeholder="e.g. 3 days on the Isle of Arran, Scotland. Arriving by ferry Saturday 23rd May at 10:45, leaving Monday at 13:55. Staying in Lamlash. Want to hike Goat Fell on Sunday morning, visit Holy Island on Saturday afternoon, good food and local drinks. No car — travelling on foot and by bus."></textarea>
+    </div>
+
+    <div class="field-block">
+      <label class="field-label">Try an example</label>
+      <div class="chips">
+        <span class="chip" onclick="setExample('arran')">🏴󠁧󠁢󠁳󠁣󠁴󠁿 Isle of Arran</span>
+        <span class="chip" onclick="setExample('paris')">🇫🇷 Weekend in Paris</span>
+        <span class="chip" onclick="setExample('lisbon')">🇵🇹 Lisbon city break</span>
+        <span class="chip" onclick="setExample('dolomites')">🏔️ Dolomites hiking</span>
+        <span class="chip" onclick="setExample('japan')">🇯🇵 Tokyo & Kyoto</span>
+      </div>
+    </div>
+
+    <div class="api-card">
+      <div class="api-header" onclick="toggleApi()">
+        <div class="api-header-left">
+          <div class="api-lock">
+            <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5">
+              <rect x="2.5" y="6" width="9" height="6.5" rx="1.5"/>
+              <path d="M4.5 6V4.5a2.5 2.5 0 015 0V6"/>
+            </svg>
+          </div>
+          <span>Anthropic API Key</span>
+          <span class="api-saved-badge" id="api-badge">Saved</span>
+        </div>
+        <span class="api-caret" id="api-caret">▼</span>
+      </div>
+      <div class="api-body" id="api-body">
+        <div class="api-input-row">
+          <input type="password" class="api-input" id="api-key-input" placeholder="sk-ant-api03-..." autocomplete="off" spellcheck="false">
+          <button class="api-save-btn" onclick="saveKey()">Save</button>
+        </div>
+        <p class="api-hint">
+          Get your free key at <a href="https://console.anthropic.com" target="_blank">console.anthropic.com</a>. Stored locally on your device only, never sent anywhere except Anthropic.
+        </p>
+      </div>
+    </div>
+
+    <div id="error-box" style="display:none" class="error-card"></div>
+
+    <button class="generate-btn" onclick="generate()" id="gen-btn">
+      <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5">
+        <path d="M8 1v14M1 8h14" opacity="0.4"/>
+        <path d="M3 3l10 10M13 3L3 13" opacity="0.25"/>
+        <circle cx="8" cy="8" r="3.5"/>
+      </svg>
+      Generate Itinerary
+    </button>
+
+  </div>
+</div>
+
+<!-- ══════════════════════════════════
+     SCREEN 2: LOADING
+══════════════════════════════════ -->
+<div id="loading-screen" class="screen hidden">
+  <div class="loading-icon">
+    <div class="loading-ring"></div>
+    <div class="loading-ring-2"></div>
+  </div>
+  <div class="loading-text">
+    <h2>Planning your trip…</h2>
+    <p>Crafting the perfect itinerary</p>
+    <div class="loading-dots">
+      <div class="dot"></div>
+      <div class="dot"></div>
+      <div class="dot"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════
+     SCREEN 3: ITINERARY
+══════════════════════════════════ -->
+<div id="itinerary-screen" class="screen hidden">
+  <div class="itin-header">
+    <div class="itin-back" onclick="goBack()">
+      <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5">
+        <path d="M7.5 2L3.5 6l4 4"/>
+      </svg>
+      New trip
+    </div>
+    <div class="itin-title" id="itin-title">Your Itinerary</div>
+    <div class="itin-dates" id="itin-dates"></div>
+    <div class="day-tabs-wrap">
+      <div class="day-tabs" id="day-tabs"></div>
+    </div>
+  </div>
+
+  <div class="itin-body" id="itin-body"></div>
+</div>
+
+<script>
+// ══════════════════════════════════
+// STATE & UTILS
+// ══════════════════════════════════
+const $ = id => document.getElementById(id);
+
+function showScreen(id) {
+  ['input-screen','loading-screen','itinerary-screen'].forEach(s => {
+    $(s).classList.toggle('hidden', s !== id);
+  });
+}
+
+function toggleApi() {
+  const body = $('api-body');
+  const caret = $('api-caret');
+  body.classList.toggle('open');
+  caret.classList.toggle('open', body.classList.contains('open'));
+}
+
+function saveKey() {
+  const val = $('api-key-input').value.trim();
+  if (!val) return;
+  localStorage.setItem('journey_api_key', val);
+  $('api-badge').classList.add('visible');
+  $('api-body').classList.remove('open');
+  $('api-caret').classList.remove('open');
+}
+
+function loadKey() {
+  const k = localStorage.getItem('journey_api_key') || '';
+  if (k) {
+    $('api-key-input').value = k;
+    $('api-badge').classList.add('visible');
+  }
+  return k;
+}
+
+function getKey() {
+  return $('api-key-input').value.trim() || localStorage.getItem('journey_api_key') || '';
+}
+
+function showError(msg) {
+  const box = $('error-box');
+  box.textContent = msg;
+  box.style.display = 'block';
+}
+
+function clearError() {
+  $('error-box').style.display = 'none';
+}
+
+function goBack() {
+  showScreen('input-screen');
+}
+
+const EXAMPLES = {
+  arran: `3 days on the Isle of Arran, Scotland. Arriving by ferry from Ardrossan on Saturday 23rd May at 10:45am, leaving Monday 25th May at 13:55. Staying in Lamlash village. Want to hike Goat Fell on Sunday morning, visit Holy Island on Saturday afternoon, see Arran Botanicals beach bar. No car — on foot and by bus. Love good food and local drinks.`,
+  paris: `Long weekend in Paris, France. Arriving Friday evening, leaving Monday morning. Staying near Le Marais. Two of us — interested in art (Musée d'Orsay, Pompidou), great cafés and bistros, a Seine river walk, and Montmartre. Not too touristy. Budget: mid-range.`,
+  lisbon: `5 days in Lisbon, Portugal. Solo traveller, mid-May. Based in Alfama. Want to see Belém Tower, Jerónimos Monastery, take the tram 28, explore Bairro Alto nightlife, day trip to Sintra, and eat proper pastel de nata. Mix of culture and relaxation.`,
+  dolomites: `7 days hiking in the Dolomites, Italy. Couple, late June. Flying into Venice, basing ourselves in Cortina d'Ampezzo. Want to hike the Tre Cime di Lavaredo loop, Cinque Torri, and a via ferrata if possible. Good mountain huts for lunch. Not a car — using buses and cable cars.`,
+  japan: `10 days in Japan, first visit. Couple. Arriving Tokyo, leaving from Osaka. Cherry blossom season (early April). Must-sees: Shibuya crossing, Senso-ji, day trip to Nikko, bullet train to Kyoto, Fushimi Inari, Nishiki Market, Arashiyama bamboo grove, Nara deer. Mix of temples, food, and modern city life.`
+};
+
+function setExample(key) {
+  $('trip-input').value = EXAMPLES[key];
+}
+
+// ══════════════════════════════════
+// PROMPT
+// ══════════════════════════════════
+function buildPrompt(tripDescription) {
+  return `You are an expert travel planner. Create a detailed day-by-day itinerary based on this trip description:
+
+"${tripDescription}"
+
+Respond ONLY with a valid JSON object. No markdown, no explanation, no code fences. Just the raw JSON.
+
+The JSON must follow this exact structure:
+{
+  "title": "Short evocative trip title (e.g. 'Isle of Arran' or 'Paris Long Weekend')",
+  "dates": "Date range or description (e.g. 'Sat 23 – Mon 25 May' or '5 days, mid-May')",
+  "days": [
+    {
+      "label": "Day 1",
+      "name": "Short day name (e.g. 'Arrive & Explore' — max 3 words)",
+      "narrative": "One sentence setting the mood for this day (evocative, 15-25 words)",
+      "stops": [
+        {
+          "time": "HH:MM or time description like 'Morning'",
+          "category": "eat|see|do|travel|stay",
+          "name": "Place or activity name",
+          "subtitle": "Brief location or context (e.g. 'Lamlash waterfront' or '15 min bus from Brodick')",
+          "notes": "2-4 sentences of practical info: what to expect, insider tips, why it's worth it",
+          "tags": ["tip|book|free|walk|bus — include relevant ones only"],
+          "link": "Website URL if you know a reliable one, otherwise omit this field"
+        }
+      ],
+      "tips": ["Short practical tip for this day", "Another tip"]
+    }
+  ],
+  "bookings": [
+    {
+      "name": "What to book",
+      "detail": "Why / when / where",
+      "required": true
+    }
+  ]
+}
+
+Rules:
+- Include all days from arrival to departure
+- 4-7 stops per day, ordered chronologically
+- category must be exactly one of: eat, see, do, travel, stay
+- tags must only be from: tip, book, free, walk, bus
+- bookings: list everything that should be reserved in advance, required=true if essential
+- If no reliable link is known, omit the link field entirely
+- Keep notes practical and specific, not generic
+- Respect constraints in the description (no car, budget, travelling solo, etc.)
+- JSON must be valid — no trailing commas, no comments`;
+}
+
+// ══════════════════════════════════
+// GENERATE
+// ══════════════════════════════════
+async function generate() {
+  clearError();
+  const trip = $('trip-input').value.trim();
+  if (!trip) { showError('Please describe your trip first.'); return; }
+
+  const key = getKey();
+  if (!key) {
+    showError('Please enter your Anthropic API key. Get one free at console.anthropic.com');
+    const body = $('api-body');
+    if (!body.classList.contains('open')) toggleApi();
+    return;
+  }
+
+  showScreen('loading-screen');
+
+  try {
+    const response = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-api-key': key,
+        'anthropic-version': '2023-06-01',
+        'anthropic-dangerous-direct-browser-access': 'true'
+      },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 4000,
+        messages: [{ role: 'user', content: buildPrompt(trip) }]
+      })
+    });
+
+    if (!response.ok) {
+      const err = await response.json().catch(() => ({}));
+      throw new Error(err.error?.message || `API error ${response.status}`);
+    }
+
+    const data = await response.json();
+    const text = data.content?.find(b => b.type === 'text')?.text || '';
+
+    let json;
+    try {
+      const clean = text.replace(/```json\n?/g,'').replace(/```\n?/g,'').trim();
+      json = JSON.parse(clean);
+    } catch(e) {
+      throw new Error('Could not parse the itinerary. Please try again.');
+    }
+
+    renderItinerary(json);
+    showScreen('itinerary-screen');
+
+  } catch(e) {
+    showScreen('input-screen');
+    showError('Error: ' + e.message);
+  }
+}
+
+// ══════════════════════════════════
+// RENDER
+// ══════════════════════════════════
+const CAT_CONFIG = {
+  eat:    { label: 'Eat & Drink', icon: '◈', cls: 'cat-eat' },
+  see:    { label: 'See',        icon: '◉', cls: 'cat-see' },
+  do:     { label: 'Do',         icon: '◆', cls: 'cat-do' },
+  travel: { label: 'Travel',     icon: '→', cls: 'cat-travel' },
+  stay:   { label: 'Stay',       icon: '⌂', cls: 'cat-stay' }
+};
+
+const TAG_CONFIG = {
+  tip:  { cls: 'tag-tip',  label: 'Insider tip' },
+  book: { cls: 'tag-book', label: 'Book ahead' },
+  free: { cls: 'tag-free', label: 'Free entry' },
+  walk: { cls: 'tag-walk', label: 'Walkable' },
+  bus:  { cls: 'tag-bus',  label: 'By bus' }
+};
+
+function renderItinerary(data) {
+  $('itin-title').textContent = data.title || 'Your Itinerary';
+  $('itin-dates').textContent = data.dates || '';
+
+  // Store trip key for booking persistence
+  window._tripKey = 'journey_bookings_' + btoa(encodeURIComponent(data.title || 'trip')).slice(0,16);
+  const savedDone = JSON.parse(localStorage.getItem(window._tripKey) || '[]');
+
+  const tabsEl = $('day-tabs');
+  const bodyEl = $('itin-body');
+  tabsEl.innerHTML = '';
+  bodyEl.innerHTML = '';
+
+  (data.days || []).forEach((day, i) => {
+    // Tab
+    const tab = document.createElement('div');
+    tab.className = 'day-tab' + (i === 0 ? ' active' : '');
+    tab.innerHTML = `
+      <span class="day-tab-label">${day.label || 'Day '+(i+1)}</span>
+      <span class="day-tab-name">${day.name || ''}</span>`;
+    tab.onclick = () => switchDay(i);
+    tabsEl.appendChild(tab);
+
+    // Panel
+    const panel = document.createElement('div');
+    panel.className = 'day-panel' + (i === 0 ? ' active' : '');
+    panel.id = 'panel-' + i;
+
+    let html = '';
+
+    if (day.narrative) {
+      html += `<p class="day-narrative">${day.narrative}</p>`;
+    }
+
+    (day.stops || []).forEach((stop, si) => {
+      const cat = CAT_CONFIG[stop.category] || CAT_CONFIG.see;
+      const tags = (stop.tags || []).map(t => {
+        const tc = TAG_CONFIG[t];
+        return tc ? `<span class="tag ${tc.cls}">${tc.label}</span>` : '';
+      }).join('');
+
+      const linkHtml = stop.link
+        ? `<a class="stop-link" href="${stop.link}" target="_blank">
+            <svg width="11" height="11" viewBox="0 0 11 11" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 9L9 2M9 2H5M9 2v4"/></svg>
+            Visit website
+           </a>`
+        : '';
+
+      html += `
+        <div class="stop-card" id="stop-${i}-${si}">
+          <div class="stop-header" onclick="toggleStop('stop-${i}-${si}')">
+            <div class="stop-time-block">
+              <span class="stop-time editable"
+                contenteditable="true"
+                onclick="event.stopPropagation()"
+                title="Tap to edit time">${stop.time || ''}</span>
+              <div class="stop-dot"></div>
+              ${si < (day.stops.length-1) ? '<div class="stop-line"></div>' : ''}
+            </div>
+            <div class="stop-info">
+              <div class="stop-category ${cat.cls}">${cat.icon} ${cat.label}</div>
+              <div class="stop-name editable"
+                contenteditable="true"
+                onclick="event.stopPropagation()"
+                title="Tap to edit name">${stop.name || ''}</div>
+              <div class="stop-subtitle">${stop.subtitle || ''}<span class="edit-hint">edit</span></div>
+            </div>
+            <span class="stop-expand-icon">▼</span>
+          </div>
+          <div class="stop-detail">
+            ${stop.notes ? `<p class="stop-notes">${stop.notes}</p>` : ''}
+            ${tags ? `<div class="stop-tags">${tags}</div>` : ''}
+            ${linkHtml}
+          </div>
+        </div>`;
+    });
+
+    if (day.tips && day.tips.length) {
+      const tipsHtml = day.tips.map(t => `<li>${t}</li>`).join('');
+      html += `
+        <div class="tips-card">
+          <div class="tips-label">Day tips</div>
+          <ul class="tips-list">${tipsHtml}</ul>
+        </div>`;
+    }
+
+    panel.innerHTML = html;
+    bodyEl.appendChild(panel);
+  });
+
+  // Bookings checklist
+  if (data.bookings && data.bookings.length) {
+    const bookingsEl = document.createElement('div');
+    bookingsEl.className = 'bookings-section';
+    bookingsEl.id = 'bookings-section';
+
+    const rows = data.bookings.map((b, bi) => {
+      const isDone = savedDone.includes(bi);
+      const badgeLabel = b.required ? 'Required' : 'Optional';
+      const badgeCls = b.required ? '' : 'optional';
+      return `
+        <div class="booking-row${isDone ? ' done' : ''}" onclick="toggleBooking(${bi}, ${data.bookings.length})" data-bi="${bi}">
+          <div class="booking-check">
+            <svg width="11" height="11" viewBox="0 0 11 11" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M2 5.5l2.5 2.5 4.5-4.5"/>
+            </svg>
+          </div>
+          <div class="booking-row-info">
+            <div class="booking-name">${b.name || ''}</div>
+            <div class="booking-sub">${b.detail || ''}</div>
+          </div>
+          <span class="booking-badge ${badgeCls}">${isDone ? 'Done' : badgeLabel}</span>
+        </div>`;
+    }).join('');
+
+    const doneCount = savedDone.filter(i => i < data.bookings.length).length;
+    const total = data.bookings.length;
+    const pct = Math.round((doneCount / total) * 100);
+
+    bookingsEl.innerHTML = `
+      <div class="bookings-progress">
+        <div class="bookings-title">Book in advance</div>
+        <span class="progress-pill" id="progress-pill">${doneCount}/${total} done</span>
+      </div>
+      <div class="progress-bar-wrap">
+        <div class="progress-bar" id="progress-bar" style="width:${pct}%"></div>
+      </div>
+      <div class="bookings-list" id="bookings-list">${rows}</div>`;
+    bodyEl.appendChild(bookingsEl);
+  }
+}
+
+function switchDay(i) {
+  document.querySelectorAll('.day-tab').forEach((t, j) => {
+    t.classList.toggle('active', j === i);
+  });
+  document.querySelectorAll('.day-panel').forEach((p, j) => {
+    p.classList.toggle('active', j === i);
+  });
+  $('itin-body').scrollTop = 0;
+}
+
+function toggleStop(id) {
+  const card = document.getElementById(id);
+  if (card) card.classList.toggle('expanded');
+}
+
+function toggleBooking(bi, total) {
+  const key = window._tripKey;
+  const saved = JSON.parse(localStorage.getItem(key) || '[]');
+  const idx = saved.indexOf(bi);
+  if (idx === -1) saved.push(bi); else saved.splice(idx, 1);
+  localStorage.setItem(key, JSON.stringify(saved));
+
+  // Update the row
+  const rows = document.querySelectorAll('.booking-row');
+  rows.forEach(row => {
+    const rowBi = parseInt(row.dataset.bi);
+    if (rowBi === bi) {
+      const isDone = saved.includes(bi);
+      row.classList.toggle('done', isDone);
+      const badge = row.querySelector('.booking-badge');
+      if (badge) {
+        const wasRequired = badge.classList.contains('optional') === false && !isDone;
+        const isOptional = badge.classList.contains('optional');
+        badge.textContent = isDone ? 'Done' : (isOptional ? 'Optional' : 'Required');
+        if (isDone) { badge.classList.remove('optional'); badge.style.background=''; badge.style.color=''; }
+      }
+    }
+  });
+
+  // Update progress
+  const doneCount = saved.filter(i => i < total).length;
+  const pct = Math.round((doneCount / total) * 100);
+  const pill = $('progress-pill');
+  const bar = $('progress-bar');
+  if (pill) pill.textContent = `${doneCount}/${total} done`;
+  if (bar) bar.style.width = pct + '%';
+}
+
+// ══════════════════════════════════
+// INIT
+// ══════════════════════════════════
+loadKey();
+</script>
+</body>
+</html>
